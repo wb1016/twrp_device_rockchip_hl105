@@ -1,0 +1,28 @@
+# HL105 / RK3288 vendor 3.10 recovery init.
+#
+# TWRP's init.rc imports /init.recovery.${ro.hardware}.rc; the Rockchip
+# parameter cmdline sets androidboot.hardware=rk30board, so this is that file.
+#
+# The stock vendor kernel ships its eMMC, DRM and panel support as loadable
+# modules:
+#   rk30xxnand_ko.ko  (stock init.bootmode.unknown.rc)  -> /dev/block/mmcblk0
+#   drmboot.ko        (stock init.bootmode.emmc.rc)     -> Rockchip DRM
+#   lcd_sleep.ko      (stock init.bootmode.emmc.rc)     -> panel sleep/wake
+# TWRP has no bootmode imports, so load all three here. Without
+# rk30xxnand_ko.ko, the eMMC block device never appears and dd is impossible.
+
+on early-init
+    insmod /rk30xxnand_ko.ko
+    insmod /drmboot.ko
+    insmod /lcd_sleep.ko
+
+on fs
+    write /sys/block/mmcblk0/bdi/read_ahead_kb 2048
+    chmod 0666 /dev/graphics/fb0
+
+# TWRP's recovery ramdisk has no init.usb.rc (build-recoveryramdisk deletes
+# init*.rc). Setting sys.usb.config triggers init.recovery.usb.rc's legacy
+# android_usb gadget and starts adbd. adbd runs as root because ro.secure=0
+# and service.adb.root=1.
+on boot
+    setprop sys.usb.config adb

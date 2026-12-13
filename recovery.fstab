@@ -1,0 +1,39 @@
+# HL105 TWRP fstab — Rockchip rk30xxnand `by-name` symlinks.
+#
+# The HL105 has no GPT/MBR. The partition map comes from Rockchip's
+# `parameter` block and the vendor 3.10 kernel's rk30xxnand driver.
+#
+# The active parameter block is at LBA 0x2000 (4 MiB) and the loader offsets
+# every partition by that base; it is not exposed as a named partition. The
+# live map seen by TWRP is:
+#
+#   p1 uboot (0x4000)      p8 cache (0x52000)
+#   p2 misc (0x6000)       p9 kpanic (0x92000)
+#   p3 resource (0x8000)   p10 system (0x94000)
+#   p4 kernel (0x10000)    p11 metadata (0x394000)
+#   p5 boot (0x18000)      p12 radical_update (0x59c000)
+#   p6 recovery (0x28000)  p13 userdata (0x5bc000)
+#   p7 backup (0x38000)
+#
+# Always use the by-name symlinks below. The mmcblk0pN numbers differ on units
+# with an older, unshifted parameter map, and a wrong pN can overwrite `boot`
+# when you meant `recovery`.
+
+/boot            emmc    /dev/block/platform/ff0f0000.rksdmmc/by-name/boot          flags=display="Boot";backup=1;flashimg=1
+/recovery        emmc    /dev/block/platform/ff0f0000.rksdmmc/by-name/recovery      flags=display="Recovery";backup=1;flashimg=1
+/resource        emmc    /dev/block/platform/ff0f0000.rksdmmc/by-name/resource      flags=display="Resource";backup=1
+/misc            emmc    /dev/block/platform/ff0f0000.rksdmmc/by-name/misc          flags=display="Misc"
+/uboot           emmc    /dev/block/platform/ff0f0000.rksdmmc/by-name/uboot         flags=display="Uboot";backup=1
+/kernel          emmc    /dev/block/platform/ff0f0000.rksdmmc/by-name/kernel        flags=display="Kernel";backup=1
+/kpanic          emmc    /dev/block/platform/ff0f0000.rksdmmc/by-name/kpanic        flags=display="Kpanic";backup=1
+/backup          emmc    /dev/block/platform/ff0f0000.rksdmmc/by-name/backup        flags=display="Backup";backup=1
+
+/system          ext4    /dev/block/platform/ff0f0000.rksdmmc/by-name/system        flags=display="System";backup=1
+/cache           ext4    /dev/block/platform/ff0f0000.rksdmmc/by-name/cache         flags=display="Cache"
+/metadata        ext4    /dev/block/platform/ff0f0000.rksdmmc/by-name/metadata      flags=display="Metadata"
+/data            ext4    /dev/block/platform/ff0f0000.rksdmmc/by-name/userdata      flags=display="Data";backup=1
+/radical_update  ext4    /dev/block/platform/ff0f0000.rksdmmc/by-name/radical_update  flags=display="RadicalUpdate"
+
+# The microSD slot is mechanically unreliable on this unit; keep it optional.
+/external_sd     vfat    /dev/block/mmcblk1p1   /dev/block/mmcblk1  flags=display="MicroSD";storage;wipeingui;removable
+/usb_otg         vfat    /dev/block/sda1        flags=display="USB-OTG";storage;wipeingui;removable
