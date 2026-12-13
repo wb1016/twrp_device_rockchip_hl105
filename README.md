@@ -27,6 +27,8 @@ and produces an image that the stock Rockchip loader accepts directly.
   `kernel`, `kpanic`, `backup`, `system` and `data`.
 - The generated `recovery.img` carries the Rockchip boot-image SHA-1 and the
   vendor RSCE second stage, so it boots from the stock loader.
+- Boot-tested on a real HL105 from the `boot` partition: 800×1280 TWRP GUI,
+  touch, MTP/adb, eMMC and all 13 `by-name` partitions.
 - Not supported: encrypted `/data` backups, microSD reliability (the slot is
   mechanically flaky on this unit).
 
@@ -106,6 +108,20 @@ rkdeveloptool wl 163840 out/target/product/hl105/recovery.img
 parameter map. Units with the older unshifted map use `155648` (0x26000).
 Verify the map before writing; using the wrong LBA overwrites `boot` or
 `backup`.
+
+### Booting from the `boot` partition
+
+The same image also starts from `boot` (tested on hardware), which is useful
+when the `recovery` partition is occupied by another system. Flash it to the
+`boot` by-name path instead:
+
+```bash
+adb push out/target/product/hl105/recovery.img /tmp/twrp.img
+adb shell 'dd if=/tmp/twrp.img of=/dev/block/platform/ff0f0000.rksdmmc/by-name/boot bs=4096; sync'
+```
+
+This replaces the normal power-on image, so keep a dump of the original
+`boot` partition for rollback.
 
 ## Partition map
 
